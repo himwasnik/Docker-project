@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  db:
+   image: mysql
+   container_name: mysql-db
+   env_file:
+    - ".env"
+   environment:
+    MYSQL_DATABASE: ${DB_NAME}
+    MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+
+   healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD}"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+    start_period: 30s
+   restart: always
+
+   volumes:
+    - db_data:/var/lib/mysql
+   networks:
+    - chatapp-network
+
+
+  backend:
+    build:
+      context: .
+    container_name: backend
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - chatapp-network
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend   # adjust relative path
+    container_name: frontend
+    restart: always
+    depends_on:
+      - backend
+    networks:
+      - chatapp-network
+    ports:
+      - "80:80"
+
+volumes:
+  db_data:
+
+networks:
+  chatapp-network:
+    driver: bridge
